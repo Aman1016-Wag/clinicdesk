@@ -1,4 +1,3 @@
-
 """
 Development settings for ClinicDesk.
 
