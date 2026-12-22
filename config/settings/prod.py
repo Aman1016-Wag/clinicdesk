@@ -1,4 +1,3 @@
-
 """
 Production settings for ClinicDesk.
 
@@ -9,15 +8,12 @@ from django.core.exceptions import ImproperlyConfigured
 
 from .base import *
 
-
 # Production must provide SECRET_KEY explicitly.
 # There is no fallback or default value.
 SECRET_KEY = env("SECRET_KEY")
 
 if not SECRET_KEY:
-    raise ImproperlyConfigured(
-        "SECRET_KEY must be configured before production can start."
-    )
+    raise ImproperlyConfigured("SECRET_KEY must be configured before production can start.")
 
 
 # -----------------------------------------------------

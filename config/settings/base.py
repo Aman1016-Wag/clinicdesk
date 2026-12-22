@@ -1,14 +1,13 @@
-
 """
 Shared Django settings for ClinicDesk.
 
 Development and production settings inherit from this file.
 """
 
+import os
 from pathlib import Path
 
 import environ
-
 
 # -----------------------------------------------------
 # BASE DIRECTORY
@@ -25,8 +24,9 @@ env = environ.Env(
     DEBUG=(bool, False),
 )
 
-# Read the local .env file if it exists.
-env.read_env(BASE_DIR / ".env")
+# Load .env only during local development.
+if os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.dev":
+    env.read_env(BASE_DIR / ".env")
 
 
 # -----------------------------------------------------
@@ -58,7 +58,6 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-
     # ClinicDesk applications
     "accounts.apps.AccountsConfig",
     "clinic.apps.ClinicConfig",
@@ -129,28 +128,16 @@ DATABASES = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "UserAttributeSimilarityValidator"
-        ),
+        "NAME": ("django.contrib.auth.password_validation.UserAttributeSimilarityValidator"),
     },
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "MinimumLengthValidator"
-        ),
+        "NAME": ("django.contrib.auth.password_validation.MinimumLengthValidator"),
     },
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "CommonPasswordValidator"
-        ),
+        "NAME": ("django.contrib.auth.password_validation.CommonPasswordValidator"),
     },
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "NumericPasswordValidator"
-        ),
+        "NAME": ("django.contrib.auth.password_validation.NumericPasswordValidator"),
     },
 ]
 
