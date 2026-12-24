@@ -8,7 +8,7 @@ ClinicDesk is an appointment booking application for a small clinic, built with 
 - Separate development and production settings
 - Environment-based configuration
 - Production security settings
-- SQLite database
+- PostgreSQL database with Docker Compose
 - Appointment booking functionality (planned)
 
 ## Requirements
@@ -135,7 +135,8 @@ Failing loudly makes configuration mistakes easier to identify before deployment
 - Python
 - Django 5.2
 - django-environ
-- SQLite
+- PostgreSQL 17
+- Docker Compose
 - Git and GitHub
 
 ## Project Status
@@ -145,3 +146,78 @@ Under development as part of a Django learning programme.
 ## Disclaimer
 
 This is a practice project. Use only fake data. Never store real patient information.
+
+## PostgreSQL Development with Docker Compose
+
+ClinicDesk uses PostgreSQL 17 for local development. Docker Compose manages the database container and its persistent data volume.
+
+### 1. Configure PostgreSQL environment variables
+
+Add the following variables to your local `.env` file:
+
+```env
+POSTGRES_DB=clinicdesk
+POSTGRES_USER=clinicdesk
+POSTGRES_PASSWORD=your-local-password
+DATABASE_URL=postgres://clinicdesk:your-local-password@127.0.0.1:5432/clinicdesk
+```
+
+Use the same password in both places. Keep your actual `.env` file private and never commit it.
+
+### 2. Start PostgreSQL
+
+Make sure Docker Desktop is running, then execute:
+
+```powershell
+docker compose up -d db
+```
+
+Check the database container status:
+
+```powershell
+docker compose ps
+```
+
+Wait until the database reports `healthy`.
+
+### 3. Apply Django migrations
+
+```powershell
+python manage.py migrate
+```
+
+### 4. Run the test suite
+
+Tests use the PostgreSQL database configured through `DATABASE_URL`.
+
+```powershell
+python -m pytest
+```
+
+### 5. Start the Django development server
+
+```powershell
+python manage.py runserver
+```
+
+The database health endpoint is available at:
+
+http://127.0.0.1:8000/healthz/
+
+It returns `{"status": "ok"}` when the database is available and `{"status": "error"}` when the database is unavailable.
+
+### 6. Stop PostgreSQL
+
+To stop the database container while preserving its data:
+
+```powershell
+docker compose down
+```
+
+To remove the database container and its persistent data volume:
+
+```powershell
+docker compose down -v
+```
+
+**Warning:** The `-v` option permanently deletes the PostgreSQL data stored in the Compose volume. Use it only when you intentionally want to reset the local database.
