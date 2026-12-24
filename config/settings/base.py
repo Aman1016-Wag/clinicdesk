@@ -24,8 +24,10 @@ env = environ.Env(
     DEBUG=(bool, False),
 )
 
-# Load .env only during local development.
-if os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.dev":
+if os.environ.get("DJANGO_SETTINGS_MODULE") in (
+    "config.settings.dev",
+    "config.settings.test",
+):
     env.read_env(BASE_DIR / ".env")
 
 
@@ -116,8 +118,9 @@ TEMPLATES = [
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        **env.db("DATABASE_URL"),
+        "CONN_MAX_AGE": 60,  # Reuse database connections for up to 60 seconds.
+        "CONN_HEALTH_CHECKS": True,  # Check persistent connections before reusing them.
     }
 }
 
