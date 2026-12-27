@@ -48,3 +48,13 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 # Allow the domain to be considered for browser HSTS preload lists.
 SECURE_HSTS_PRELOAD = True
+
+# -----------------------------------------------------
+# PRODUCTION JSON LOGGING
+# -----------------------------------------------------
+
+LOGGING["formatters"]["json"] = {
+    "()": "config.middleware.JSONLogFormatter",
+}
+
+LOGGING["handlers"]["console"]["formatter"] = "json"
