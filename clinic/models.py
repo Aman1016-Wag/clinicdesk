@@ -182,3 +182,112 @@ class Patient(models.Model):
 
         if self.date_of_birth < oldest_allowed:
             raise ValidationError({"date_of_birth": "Patient cannot be older than 120 years."})
+
+
+class WeeklySchedule(models.Model):
+    """A doctor's recurring weekly working schedule."""
+
+    class Weekday(models.IntegerChoices):
+        MONDAY = 0, "Monday"
+        TUESDAY = 1, "Tuesday"
+        WEDNESDAY = 2, "Wednesday"
+        THURSDAY = 3, "Thursday"
+        FRIDAY = 4, "Friday"
+        SATURDAY = 5, "Saturday"
+        SUNDAY = 6, "Sunday"
+
+    doctor = models.ForeignKey(
+        Doctor,
+        on_delete=models.CASCADE,
+        related_name="weekly_schedules",
+    )
+    weekday = models.IntegerField(choices=Weekday.choices)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    slot_minutes = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["weekday", "start_time"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(end_time__gt=models.F("start_time")),
+                name="clinic_schedule_end_after_start",
+            ),
+            models.CheckConstraint(
+                condition=Q(slot_minutes__in=[10, 15, 20, 30]),
+                name="clinic_schedule_valid_slot_minutes",
+            ),
+            models.CheckConstraint(
+                condition=(Q(start_time__gte="06:00") & Q(end_time__lte="21:00")),
+                name="clinic_schedule_hours_06_21",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.doctor} - {self.get_weekday_display()} ({self.start_time}-{self.end_time})"
+
+    def clean(self):
+        """Validate schedule duration and prevent overlapping blocks."""
+        super().clean()
+
+        if (
+            self.doctor_id is None
+            or self.weekday is None
+            or self.start_time is None
+            or self.end_time is None
+            or self.slot_minutes is None
+            or self.slot_minutes <= 0
+        ):
+            return
+
+        if self.end_time <= self.start_time:
+            return
+
+        duration_minutes = (self.end_time.hour * 60 + self.end_time.minute) - (
+            self.start_time.hour * 60 + self.start_time.minute
+        )
+
+        if duration_minutes % self.slot_minutes != 0:
+            raise ValidationError(
+                {"slot_minutes": ("Schedule duration must be a whole number of slots.")}
+            )
+
+        overlapping = WeeklySchedule.objects.filter(
+            doctor_id=self.doctor_id,
+            weekday=self.weekday,
+            start_time__lt=self.end_time,
+            end_time__gt=self.start_time,
+        )
+
+        if self.pk:
+            overlapping = overlapping.exclude(pk=self.pk)
+
+        if overlapping.exists():
+            raise ValidationError(
+                {"start_time": ("This schedule overlaps another block for this doctor.")}
+            )
+
+
+class TimeOff(models.Model):
+    """A period when a doctor is unavailable."""
+
+    doctor = models.ForeignKey(
+        Doctor,
+        on_delete=models.CASCADE,
+        related_name="time_off_periods",
+    )
+    first_date = models.DateField()
+    last_date = models.DateField()
+    reason = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["first_date"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(last_date__gte=models.F("first_date")),
+                name="clinic_time_off_valid_date_range",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.doctor} - {self.first_date} to {self.last_date}"
