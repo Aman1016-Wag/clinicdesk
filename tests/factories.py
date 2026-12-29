@@ -1,11 +1,17 @@
-from datetime import date
+from datetime import date, time
 
 import factory
 from django.contrib.auth.hashers import make_password
 from django.utils.text import slugify
 
 from accounts.models import User
-from clinic.models import Department, Doctor, Patient
+from clinic.models import (
+    Department,
+    Doctor,
+    Patient,
+    TimeOff,
+    WeeklySchedule,
+)
 
 
 class UserFactory(factory.django.DjangoModelFactory):
@@ -45,3 +51,24 @@ class PatientFactory(factory.django.DjangoModelFactory):
     phone = factory.Sequence(lambda n: f"984{n:07d}")
     date_of_birth = date(1990, 1, 1)
     sex = Patient.Sex.MALE
+
+
+class WeeklyScheduleFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = WeeklySchedule
+
+    doctor = factory.SubFactory(DoctorFactory)
+    weekday = WeeklySchedule.Weekday.MONDAY
+    start_time = time(9, 0)
+    end_time = time(10, 0)
+    slot_minutes = 15
+
+
+class TimeOffFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = TimeOff
+
+    doctor = factory.SubFactory(DoctorFactory)
+    first_date = date(2026, 12, 29)
+    last_date = date(2026, 12, 30)
+    reason = "Personal leave"
