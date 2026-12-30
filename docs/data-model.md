@@ -5,7 +5,8 @@
 
 This document describes the planned database structure.
 Day 7 implements Department, Doctor, and Patient.
-WeeklySchedule, TimeOff, and Appointment are planned for future work.
+Day 8 implements WeeklySchedule and TimeOff.
+Day 9 implements Appointment with PostgreSQL constraints to prevent double booking.
 
 ## Entity Relationship Diagram
 
@@ -98,14 +99,24 @@ erDiagram
 - Full name, phone number, and date of birth must be unique together.
 - Date of birth cannot be in the future or more than 120 years ago.
 
+### Appointment
+- Each appointment belongs to one patient and one doctor.
+- The end time must be later than the start time.
+- A doctor cannot have overlapping active appointments.
+- A patient cannot have overlapping active appointments.
+- Cancelled appointments do not block a doctor's or patient's time.
+- Appointment time ranges use half-open intervals `[start, end)`, allowing appointments to touch without overlapping.
+
+### Preventing double booking
+
+Application-level overlap checks are useful for early validation, but they cannot guarantee that two requests will not book the same slot. Two requests can query the database at nearly the same time and both find no conflicting appointment. Both requests may then attempt to create an appointment, resulting in a race condition. A Python `clean()` or pre-save check runs before the database write and does not automatically lock the relevant time range. PostgreSQL exclusion constraints enforce the no-overlap rules directly inside the database. These constraints protect against conflicting appointments even when requests execute concurrently. Separate constraints protect both doctors and patients, while cancelled appointments are excluded so their time slots can be reused.
+
 ## Implementation scope
 
-Implemented today:
+Implemented:
 - Department
 - Doctor
 - Patient
-
-Planned for future implementation:
 - WeeklySchedule
 - TimeOff
 - Appointment
