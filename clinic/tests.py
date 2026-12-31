@@ -131,3 +131,15 @@ def test_patient_cannot_be_older_than_120_years():
 
     with pytest.raises(ValidationError):
         patient.full_clean()
+
+
+@pytest.mark.django_db
+def test_new_patients_receive_unique_record_numbers():
+    first_patient = PatientFactory()
+    second_patient = PatientFactory()
+
+    assert first_patient.record_number != second_patient.record_number
+    assert first_patient.record_number.startswith("CD-")
+    assert second_patient.record_number.startswith("CD-")
+    assert len(first_patient.record_number) == 9
+    assert len(second_patient.record_number) == 9

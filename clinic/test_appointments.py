@@ -168,3 +168,16 @@ def test_appointment_queryset_methods(appointment_data):
         appointment_data["end"] + timedelta(minutes=5),
     )
     assert appointment in overlapping
+
+
+def test_appointment_fee_is_preserved_when_doctor_fee_changes(appointment_data):
+    appointment = Appointment.objects.create(**appointment_data)
+
+    assert appointment.fee_at_booking == appointment_data["doctor"].consultation_fee
+
+    appointment_data["doctor"].consultation_fee = "800.00"
+    appointment_data["doctor"].save()
+
+    appointment.refresh_from_db()
+
+    assert appointment.fee_at_booking == 500

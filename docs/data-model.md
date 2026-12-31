@@ -7,6 +7,7 @@ This document describes the planned database structure.
 Day 7 implements Department, Doctor, and Patient.
 Day 8 implements WeeklySchedule and TimeOff.
 Day 9 implements Appointment with PostgreSQL constraints to prevent double booking.
+Day 10 adds unique patient record numbers and appointment fee snapshots through staged data migrations.
 
 ## Entity Relationship Diagram
 
@@ -39,6 +40,7 @@ erDiagram
 
     Patient {
         bigint id PK
+        string record_number UK
         bigint user_id FK,UK,nullable
         string full_name
         string phone
@@ -62,12 +64,14 @@ erDiagram
         bigint id PK
         bigint doctor_id FK
         bigint patient_id FK
+        decimal free_at_booking
     }
 
     User {
         bigint id PK
         string email UK
     }
+
 ```
 
 ## Relationships and on_delete decisions
@@ -98,6 +102,8 @@ erDiagram
 - Phone numbers must contain exactly 10 digits and start with 97 or 98.
 - Full name, phone number, and date of birth must be unique together.
 - Date of birth cannot be in the future or more than 120 years ago.
+- Each patient receives a unique record number in the format `CD-000001`.
+- Record numbers are generated using a PostgreSQL sequence.
 
 ### Appointment
 - Each appointment belongs to one patient and one doctor.
@@ -106,6 +112,8 @@ erDiagram
 - A patient cannot have overlapping active appointments.
 - Cancelled appointments do not block a doctor's or patient's time.
 - Appointment time ranges use half-open intervals `[start, end)`, allowing appointments to touch without overlapping.
+- The consultation fee is captured when the appointment is created.
+- Changing a doctor's consultation fee does not change existing appointments.
 
 ### Preventing double booking
 
@@ -120,3 +128,5 @@ Implemented:
 - WeeklySchedule
 - TimeOff
 - Appointment
+- Unique patient record numbers
+- Appointment fee snapshots
