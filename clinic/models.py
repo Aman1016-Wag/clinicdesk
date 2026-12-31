@@ -7,7 +7,7 @@ from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateTimeRangeField, RangeBoundary, RangeOperators
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models
+from django.db import connection, models
 from django.db.models import Func, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -33,6 +33,16 @@ def normalise_phone(value):
         raise ValidationError("Phone number must be 10 digits and start with 97 or 98.")
 
     return phone
+
+
+def next_patient_record_number():
+    """Generate a unique patient record number using a PostgreSQL sequence."""
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT nextval('clinic_patient_record_seq')")
+        sequence_value = cursor.fetchone()[0]
+
+    return f"CD-{sequence_value:06d}"
 
 
 class TsTzRange(Func):
@@ -121,6 +131,11 @@ class Patient(models.Model):
         blank=True,
         related_name="patient_profile",
     )
+    record_number = models.CharField(
+        max_length=9,
+        unique=True,
+        default=next_patient_record_number,
+    )
     full_name = models.CharField(max_length=150)
     phone = models.CharField(
         max_length=10,
@@ -131,6 +146,7 @@ class Patient(models.Model):
             ),
         ],
     )
+
     date_of_birth = models.DateField()
     sex = models.CharField(max_length=20, choices=Sex.choices)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -354,6 +370,10 @@ class Appointment(models.Model):
     )
     start = models.DateTimeField()
     end = models.DateTimeField()
+    fee_at_booking = models.DecimalField(
+        max_digits=7,
+        decimal_places=2,
+    )
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -409,3 +429,11 @@ class Appointment(models.Model):
 
     def __str__(self):
         return f"{self.patient} with {self.doctor} at {self.start}"
+
+    def save(self, *args, **kwargs):
+        """Capture the doctor's current fee when creating an appointment."""
+
+        if self._state.adding and self.fee_at_booking is None:
+            self.fee_at_booking = self.doctor.consultation_fee
+
+        super().save(*args, **kwargs)
