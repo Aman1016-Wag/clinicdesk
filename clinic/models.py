@@ -58,6 +58,7 @@ class Department(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=120, unique=True)
     is_active = models.BooleanField(default=True)
+    is_demo = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
@@ -101,6 +102,7 @@ class Doctor(models.Model):
     )
     bio = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
+    is_demo = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
@@ -151,6 +153,7 @@ class Patient(models.Model):
     sex = models.CharField(max_length=20, choices=Sex.choices)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    is_demo = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
@@ -389,6 +392,7 @@ class Appointment(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    is_demo = models.BooleanField(default=False)
 
     objects = AppointmentQuerySet.as_manager()
 
